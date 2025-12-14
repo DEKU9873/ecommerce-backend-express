@@ -18,7 +18,7 @@ const cartItemSchema = new mongoose.Schema({
   }
 }, { toJSON: { virtuals: true }, toObject: { virtuals: true } });
 
-cartItemSchema.virtual('totalProductPrice').get(function() {
+cartItemSchema.virtual('totalProductPrice').get(function () {
   return this.price * this.quantity;
 });
 
@@ -40,19 +40,8 @@ const cartSchema = new mongoose.Schema({
   toObject: { virtuals: true }
 });
 
-cartSchema.virtual('totalPriceBeforeDiscount').get(function() {
-  return this.items.reduce((total, item) => {
-    const price = item.product && item.product.price ? item.product.price : item.price;
-    return total + (price * item.quantity);
-  }, 0);
-});
-
-cartSchema.virtual('totalDiscount').get(function() {
-  return this.totalPriceBeforeDiscount - this.totalPrice;
-});
-
 // حساب إجمالي السعر قبل الحفظ
-cartSchema.pre('save', function(next) {
+cartSchema.pre('save', function (next) {
   this.totalPrice = this.items.reduce((total, item) => {
     return total + (item.price * item.quantity);
   }, 0);

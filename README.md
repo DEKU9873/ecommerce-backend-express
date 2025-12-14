@@ -377,8 +377,8 @@ GET /api/products?search=laptop&sort=price&order=asc
 | Method | Endpoint | Description | Auth Required |
 |--------|----------|-------------|---------------|
 | POST | `/` | إنشاء طلب جديد | ✅ User |
-| GET | `/myorders` | طلبات المستخدم الحالي | ✅ User |
-| GET | `/` | جميع الطلبات | ✅ Admin |
+| GET | `/myorders` | طلبات المستخدم الحالي (مع فلاتر وبحث) | ✅ User |
+| GET | `/` | جميع الطلبات (مع فلاتر وبحث) | ✅ Admin |
 | GET | `/:id` | الحصول على طلب واحد | ✅ User |
 | PUT | `/:id/status` | تحديث حالة الطلب | ✅ Admin |
 | PUT | `/:id/pay` | تحديث حالة الدفع | ✅ Admin |
@@ -392,28 +392,115 @@ GET /api/products?search=laptop&sort=price&order=asc
 **Body:**
 ```json
 {
-  "orderItems": [
+  "cartId": "6571a2b3c4d5e6f7g8h9i0j1",
+  "addressId": "6571a2b3c4d5e6f7g8h9i0j2",
+  "totalPrice": 550,
+  "shippingPrice": 50,
+  "paymentMethod": "cash"
+}
+```
+
+**الحقول المطلوبة:**
+- `cartId`: معرف السلة (مطلوب)
+- `addressId`: معرف العنوان المحفوظ (مطلوب)
+- `totalPrice`: السعر الإجمالي (مطلوب)
+- `shippingPrice`: سعر الشحن (مطلوب)
+- `paymentMethod`: طريقة الدفع (اختياري، القيمة الافتراضية: `cash`)
+
+**ملاحظات:**
+- يتم جلب المنتجات تلقائياً من السلة
+- يتم التحقق من المخزون قبل إنشاء الطلب
+- يتم تحديث المخزون تلقائياً بعد إنشاء الطلب
+- يتم مسح السلة تلقائياً بعد إنشاء الطلب
+
+#### الحصول على طلبات المستخدم (مع فلاتر وبحث)
+**GET** `/api/orders/myorders`
+
+**Headers:** `Authorization: Bearer YOUR_JWT_TOKEN`
+
+**Query Parameters:**
+- `status`: فلترة حسب الحالة (`pending`, `processing`, `shipped`, `delivered`, `cancelled`)
+- `isPaid`: فلترة حسب حالة الدفع (`true`, `false`)
+- `isDelivered`: فلترة حسب حالة التوصيل (`true`, `false`)
+- `search`: البحث في رقم الطلب أو اسم المنتج (عربي أو إنجليزي)
+- `page`: رقم الصفحة (افتراضي: 1)
+- `limit`: عدد النتائج في الصفحة (افتراضي: 10)
+
+**أمثلة:**
+```
+# الطلبات غير المدفوعة
+GET /api/orders/myorders?isPaid=false
+
+# الطلبات التي تم توصيلها
+GET /api/orders/myorders?isDelivered=true
+
+# الطلبات قيد المعالجة
+GET /api/orders/myorders?status=processing
+
+# البحث عن منتج معين
+GET /api/orders/myorders?search=laptop
+
+# دمج الفلاتر
+GET /api/orders/myorders?status=pending&isPaid=false
+```
+
+#### الحصول على جميع الطلبات - Admin (مع فلاتر وبحث)
+**GET** `/api/orders`
+
+**Headers:** `Authorization: Bearer YOUR_JWT_TOKEN` (Admin)
+
+**Query Parameters:**
+- `status`: فلترة حسب الحالة
+- `isPaid`: فلترة حسب حالة الدفع
+- `isDelivered`: فلترة حسب حالة التوصيل
+- `search`: البحث في:
+  - رقم الطلب
+  - اسم المستخدم
+  - البريد الإلكتروني
+  - رقم الهاتف
+  - اسم المنتج (عربي أو إنجليزي)
+- `page`: رقم الصفحة
+- `limit`: عدد النتائج في الصفحة
+
+**أمثلة:**
+```
+# البحث عن مستخدم
+GET /api/orders?search=أحمد
+
+# الطلبات الملغاة
+GET /api/orders?status=cancelled
+
+# الطلبات المدفوعة وغير الموصلة
+GET /api/orders?isPaid=true&isDelivered=false
+
+# البحث مع فلترة
+GET /api/orders?search=laptop&status=pending
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": [
     {
-      "product": "507f1f77bcf86cd799439011",
-      "nameAr": "هاتف سامسونج",
-      "nameEn": "Samsung Phone",
-      "quantity": 2,
-      "price": 2999,
-      "image": "/uploads/image.jpg"
+      "_id": "...",
+      "user": {...},
+      "orderItems": [...],
+      "status": "pending",
+      "isPaid": false,
+      "isDelivered": false,
+      "totalPrice": 550,
+      "shippingPrice": 50,
+      "createdAt": "2024-01-01T00:00:00.000Z"
     }
   ],
-  "shippingAddress": {
-    "fullName": "أحمد محمد",
-    "phoneNumber": "0501234567",
-    "city": "الرياض",
-    "address": "حي النخيل، شارع الملك فهد",
-    "postalCode": "12345"
-  },
-  "paymentMethod": "cash",
-  "itemsPrice": 5998,
-  "shippingPrice": 50,
-  "taxPrice": 899.7,
-  "totalPrice": 6947.7
+  "pagination": {
+    "total": 50,
+    "count": 10,
+    "page": 1,
+    "pages": 5,
+    "limit": 10
+  }
 }
 ```
 
